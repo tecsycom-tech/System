@@ -2096,14 +2096,14 @@
         tr.appendChild(tdGes);
 
         const tdAcc = document.createElement('td');
-        tdAcc.className = "p-3 text-center";
-        tdAcc.innerHTML = `
-          <button data-id="${esc(idOp)}" onclick="openModalForEdit(this.dataset.id)" title="Modificar Estado / Técnico" class="p-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg transition">
+        tdAcc.className = "p-3 text-center whitespace-nowrap";
+        tdAcc.innerHTML = `<div class="flex flex-nowrap items-center justify-center gap-1">
+          <button data-id="${esc(idOp)}" onclick="openModalForEdit(this.dataset.id)" title="Modificar Estado / Técnico" class="p-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-lg transition flex-shrink-0">
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
           </button>
-          <button data-id="${esc(idOp)}" onclick="openPlantillaModal(this.dataset.id)" title="Generar Plantilla General (copiar para Telegram)" class="p-1.5 ml-1 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg transition">
+          <button data-id="${esc(idOp)}" onclick="openPlantillaModal(this.dataset.id)" title="Generar Plantilla General (copiar para Telegram)" class="p-1.5 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg transition flex-shrink-0">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
-          </button>
+          </button></div>
         `;
         tr.appendChild(tdAcc);
 

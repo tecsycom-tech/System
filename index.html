@@ -792,6 +792,44 @@
     }
     let allDetectedColumns = [];
     let activeTab = 'Hoja 1';
+    let sortState = { col: null, dir: 'asc' };
+
+    function toggleSort(col) {
+      if (sortState.col === col) {
+        sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortState.col = col;
+        sortState.dir = 'asc';
+      }
+      filterData();
+    }
+
+    function getSortValue(row, col) {
+      if (col === 'Tiempo_Transcurrido') {
+        const est = String(row.Estado || row.estado || '').toUpperCase().trim();
+        if (!ESTADOS_CON_PRORROGA.includes(est)) return -1;
+        const hInicio = parseFechaPeru(row.H_Inicio);
+        const hProceso = parseFechaPeru(row.H_Proceso);
+        const ref = est === 'EN CAMINO' ? hInicio : (hProceso || hInicio);
+        if (!ref) return -0.5;
+        return (Date.now() - ref.getTime()) / 60000;
+      }
+      if (col === 'Gestion') {
+        const g = getGestion(row);
+        if (!g) return '';
+        return `${g.estado} ${g.por}`.trim();
+      }
+      return String(row[col] === undefined || row[col] === null ? '' : row[col]).trim();
+    }
+
+    function compareForSort(a, b, col) {
+      const va = getSortValue(a, col);
+      const vb = getSortValue(b, col);
+      if (col === 'Tiempo_Transcurrido') {
+        return va - vb;
+      }
+      return String(va).localeCompare(String(vb), 'es', { numeric: true, sensitivity: 'base' });
+    }
 
     const VISIBLE_COLS = [
       "valida_cod_pedido", "nom_cliente", "dni_cliente", "direccion_cliente", 
@@ -2304,16 +2342,21 @@
         list = list.filter(row => JSON.stringify(row).toLowerCase().includes(search));
       }
 
-      list.sort((a, b) => {
-        let estA = String(a.Estado || a.estado || '').toUpperCase().trim();
-        let estB = String(b.Estado || b.estado || '').toUpperCase().trim();
-        if (estA !== estB) {
-          return estA.localeCompare(estB);
-        }
-        let tA = String(a.Tramo_Atencio || '').toUpperCase().trim();
-        let tB = String(b.Tramo_Atencio || '').toUpperCase().trim();
-        return tA.localeCompare(tB);
-      });
+      if (sortState.col) {
+        const mult = sortState.dir === 'asc' ? 1 : -1;
+        list.sort((a, b) => compareForSort(a, b, sortState.col) * mult);
+      } else {
+        list.sort((a, b) => {
+          let estA = String(a.Estado || a.estado || '').toUpperCase().trim();
+          let estB = String(b.Estado || b.estado || '').toUpperCase().trim();
+          if (estA !== estB) {
+            return estA.localeCompare(estB);
+          }
+          let tA = String(a.Tramo_Atencio || '').toUpperCase().trim();
+          let tB = String(b.Tramo_Atencio || '').toUpperCase().trim();
+          return tA.localeCompare(tB);
+        });
+      }
 
       updateBadges();
       renderTable(list);
@@ -2367,8 +2410,21 @@
 
       VISIBLE_COLS.forEach(col => {
         const th = document.createElement('th');
-        th.className = "p-3 uppercase text-[10px] tracking-wider relative";
-        th.innerText = HEADER_LABELS[col] || col.replace('_', ' ');
+        th.className = "p-3 uppercase text-[10px] tracking-wider relative cursor-pointer hover:bg-orange-600 transition-colors";
+        th.title = "Clic para ordenar ascendente / descendente";
+
+        const label = HEADER_LABELS[col] || col.replace('_', ' ');
+        const isActive = sortState.col === col;
+        const arrow = isActive
+          ? (sortState.dir === 'asc' ? '▲' : '▼')
+          : '⇅';
+        const arrowClass = isActive ? 'opacity-100' : 'opacity-45';
+
+        th.innerHTML = `<span class="inline-flex items-center gap-1 pr-2">${esc(label)} <span class="${arrowClass} text-[9px]">${arrow}</span></span>`;
+        th.addEventListener('click', (e) => {
+          if (e.target.classList.contains('resizer')) return;
+          toggleSort(col);
+        });
         
         const resizer = document.createElement('div');
         resizer.className = 'resizer';
@@ -2379,8 +2435,12 @@
       });
 
       const thGes = document.createElement('th');
-      thGes.className = "p-3 text-center uppercase text-[10px]";
-      thGes.innerText = "Gestión";
+      thGes.className = "p-3 text-center uppercase text-[10px] cursor-pointer hover:bg-orange-600 transition-colors";
+      thGes.title = "Clic para ordenar ascendente / descendente";
+      const gesActive = sortState.col === 'Gestion';
+      const gesArrow = gesActive ? (sortState.dir === 'asc' ? '▲' : '▼') : '⇅';
+      thGes.innerHTML = `<span class="inline-flex items-center gap-1">Gestión <span class="${gesActive ? 'opacity-100' : 'opacity-45'} text-[9px]">${gesArrow}</span></span>`;
+      thGes.addEventListener('click', () => toggleSort('Gestion'));
       thead.appendChild(thGes);
 
       const thAcc = document.createElement('th');
